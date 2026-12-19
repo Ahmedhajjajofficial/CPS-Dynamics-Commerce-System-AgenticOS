@@ -10,7 +10,8 @@ export default function App() {
   const [task, setTask] = useState("");
   const [runs, setRuns] = useState<Array<{id:string;status:string;summary?:string}>>([]);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);\n  const [distributed, setDistributed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [distributed, setDistributed] = useState(false);
 
   async function refresh() {
     try {

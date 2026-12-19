@@ -43,7 +43,7 @@ REST / React Console / gRPC
 SQLite (local run history)     Redis hashes (vector memory starter)
 ```
 
-Redis Streams provides consumer groups and explicit acknowledgements. At-least-once delivery must be assumed. Production needs pending-entry recovery, retries/dead-letter handling, idempotency, task handler registration, security and metrics. SQLite is local to each API instance unless replaced by a shared persistence adapter.
+The API exposes `POST /v1/dispatch` and `GET /v1/dispatch/{task_id}`. Run workers with `python -m bumble.worker`; the Compose stack starts one worker. Additional worker processes on separate hosts can share the same Redis URL. Redis Streams uses consumer groups, stale-pending reclamation and explicit acknowledgements; at-least-once delivery must be assumed. Production still needs retry limits/dead-letter handling, idempotent side effects, shared run-result persistence, security and metrics. SQLite remains local to each worker/API instance.
 
 ## Validation and limits
 

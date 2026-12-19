@@ -1,0 +1,14 @@
+syntax = "proto3";
+package bumble.v1;
+
+service BumbleAgent {
+  rpc Health(HealthRequest) returns (HealthResponse);
+  rpc SubmitRun(SubmitRunRequest) returns (SubmitRunResponse);
+  rpc GetRun(GetRunRequest) returns (GetRunResponse);
+}
+message HealthRequest {}
+message HealthResponse { string status = 1; string version = 2; }
+message SubmitRunRequest { string task = 1; string run_id = 2; }
+message SubmitRunResponse { string run_id = 1; string status = 2; }
+message GetRunRequest { string run_id = 1; }
+message GetRunResponse { string run_id = 1; string status = 2; string result_json = 3; }

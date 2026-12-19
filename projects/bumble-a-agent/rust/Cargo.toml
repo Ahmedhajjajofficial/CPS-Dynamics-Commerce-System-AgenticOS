@@ -1,0 +1,13 @@
+[package]
+name = "bumble-native"
+version = "0.1.0"
+edition = "2021"
+description = "Optional native primitives for Bumble A Agent"
+license = "LicenseRef-Bumble-NonCommercial"
+
+[lib]
+name = "bumble_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { version = "0.21", features = ["extension-module"] }

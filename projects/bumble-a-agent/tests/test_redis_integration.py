@@ -30,9 +30,11 @@ async def test_redis_stream_enqueue_consume_ack():
     queue = RedisStreamQueue(os.environ["BUMBLE_TEST_REDIS_URL"], stream=stream, group="test-workers")
     try:
         await queue.enqueue({"task_id": "t-1", "kind": "test"})
-        messages = await queue.consume(consumer="pytest", block_ms=100)
+        messages = await queue.consume(consumer="pytest-a", block_ms=100)
         assert messages and messages[0][1]["task_id"] == "t-1"
-        assert await queue.acknowledge(messages[0][0]) == 1
+        reclaimed = await queue.consume(consumer="pytest-b", block_ms=100, min_idle_ms=0)
+        assert reclaimed and reclaimed[0][0] == messages[0][0]
+        assert await queue.acknowledge(reclaimed[0][0]) == 1
     finally:
         await queue.redis.delete(stream)
         await queue.close()

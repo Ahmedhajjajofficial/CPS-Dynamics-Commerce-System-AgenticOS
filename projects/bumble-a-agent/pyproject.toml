@@ -26,7 +26,8 @@ bumble = "bumble.cli:main"
 packages = ["src/bumble"]
 
 [tool.pytest.ini_options]
-asyncio_mode = "auto"\nasyncio_default_fixture_loop_scope = "function"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
 [tool.ruff]

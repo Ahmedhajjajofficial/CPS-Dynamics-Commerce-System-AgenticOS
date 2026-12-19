@@ -20,7 +20,7 @@ native = ["maturin>=1.5,<2"]
 all = ["redis>=5,<7", "grpcio>=1.62,<2", "protobuf>=5.26,<8"]
 
 [project.scripts]
-bumble = "bumble.cli:main"
+bumble = "bumble.cli:main"\nbumble-grpc = "bumble.grpc_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bumble"]

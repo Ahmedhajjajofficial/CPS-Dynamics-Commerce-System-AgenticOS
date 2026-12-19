@@ -2,7 +2,9 @@
 
 **Inspectable asynchronous multi-agent orchestration runtime.**
 
-Status: **0.1.0 functional foundation**. This release includes concurrent in-process agent execution, a dependency-aware DAG primitive, typed metadata, agent registry, SQLite run history, REST API, CLI, Docker, and tests. It does not claim frontier-model parity or production-grade distributed execution.
+Status: **0.2.0 extension foundation**. The Python runtime, in-process DAG primitive, SQLite run history and REST API remain the baseline. This increment adds an optional Rust/PyO3 vector primitive, Redis Streams queue building blocks, Redis-backed vector persistence, a protobuf/gRPC contract and optional server adapter, a React/Vite operations console, and a reproducible microbenchmark entry point.
+
+These extensions are deliberately modular. Redis queue primitives are not yet a complete autonomous distributed scheduler; the vector adapter uses exact scans rather than ANN; the gRPC server is not wired into the default API process; the console currently supports REST discovery and run submission; and the benchmark is not a model-quality comparison.
 
 ## Quick start
 
@@ -14,58 +16,45 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -q
 bumble agents
-bumble run "Design an inventory workflow"
 uvicorn bumble.api:app --reload
 ```
 
 API docs: http://127.0.0.1:8000/docs
 
-## Implemented
-- Async concurrent dispatch to registered agents with per-agent timeout and failure isolation.
-- Dependency-aware DAG primitive with cycle detection, concurrency limits, and failed-dependency blocking.
-- Typed, strict metadata schema and agent identity registry.
-- SQLite persistence for run records and bounded recent history.
-- FastAPI health, agent discovery, run creation, run lookup, and memory endpoints.
-- CLI, Docker Compose, CI workflow, and automated tests.
+## Optional capabilities
 
-## Architecture
+- **Rust/PyO3:** `pip install maturin && maturin develop --manifest-path rust/Cargo.toml`. Python fallback is always available.
+- **Redis:** `pip install -e ".[redis]"`; use `RedisStreamQueue` and `RedisVectorMemory` from `bumble.distributed` and `bumble.vector_memory`.
+- **gRPC:** `pip install -e ".[grpc,grpc-codegen]"`, then `sh scripts/generate_proto.sh`. See `docs/distributed.md`.
+- **React console:** `cd web && npm install && npm run dev`; API must run on port 8000.
+- **Benchmarks:** `PYTHONPATH=src python benchmarks/run.py --repeats 1000`.
+
+## Distributed architecture
+
 ```text
-CLI / REST API -> Orchestrator -> Agent Registry -> Async Agent Workers
-                         |                 |
-                         +---- Event Bus --+
-                         |
-                     SQLite Memory
+REST / React Console / gRPC
+            |
+      Python API nodes
+            |
+    Redis Streams queue  <----> worker processes on multiple hosts
+            |
+      shared task handlers
 
-ExecutionGraph: DAG validation -> concurrent ready nodes -> dependency results
+SQLite (local run history)     Redis hashes (vector memory starter)
 ```
 
-The scheduler and event bus are in-process. Built-in agents are deterministic demonstration workers, not LLMs. External model/tool adapters, Redis, vector retrieval, gRPC, Rust acceleration, distributed scheduling, and a React Dev Console remain roadmap items.
+Redis Streams provides consumer groups and explicit acknowledgements. At-least-once delivery must be assumed. Production needs pending-entry recovery, retries/dead-letter handling, idempotency, task handler registration, security and metrics. SQLite is local to each API instance unless replaced by a shared persistence adapter.
 
-See docs/architecture.md for execution and trust boundaries.
+## Validation and limits
 
-## Metadata
-```json
-{"schema_version":"1.0.0","reasoning_mode":"balanced","active_experts":["planner","analyst","validator"],"compute_policy":"bounded","context":{"project":"Bumble B1.0"},"retention_days":30}
-```
-Metadata configures this runtime; it cannot change the underlying model's capabilities. Do not store secrets or sensitive personal data in it.
+- Rust acceleration is optional and has a behaviorally compatible Python fallback.
+- Redis vector search is O(N) exact cosine scan, not approximate nearest-neighbor search.
+- The gRPC adapter requires generated protobuf stubs and an orchestrator-compatible runtime.
+- The React console is a control-plane starter, not a full observability product or live event-stream UI.
+- The benchmark harness measures a single vector primitive, not agent quality, swarm scale, or superiority over Gemini/Kimi/other models.
 
-## Configuration
-- `BUMBLE_DB_PATH`: SQLite database path (default `./.bumble/bumble.db`)
-
-## Docker
-`docker compose up --build`
-
-## Development
-```bash
-pip install -e ".[dev]"
-ruff check src tests
-pytest -q
-```
-
-## Roadmap
-Durable DAG state/retries, Redis workers, Rust/PyO3 measured hot paths, vector retrieval, gRPC, SDK, live Dev Console, tool sandbox/policy controls, and reproducible quality benchmarks.
-
-No benchmark superiority is claimed. Comparisons require fixed datasets, model versions, prompts, hardware, and repeated runs.
+See `docs/architecture.md`, `docs/distributed.md`, and `docs/validation.md`.
 
 ## License
+
 The included license is source-available and non-commercial; it is **not OSI-approved Open Source**. Obtain legal review before redistribution.

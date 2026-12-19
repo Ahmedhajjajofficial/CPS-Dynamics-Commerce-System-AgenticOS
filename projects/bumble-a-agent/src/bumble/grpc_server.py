@@ -40,3 +40,18 @@ def serve(orchestrator: Any, host: str = "[::]", port: int = 50051) -> None:
         await server.wait_for_termination()
 
     asyncio.run(start())
+
+
+def main() -> None:
+    import os
+    from bumble.runtime import Orchestrator
+
+    serve(
+        Orchestrator(),
+        host=os.getenv("BUMBLE_GRPC_HOST", "[::]"),
+        port=int(os.getenv("BUMBLE_GRPC_PORT", "50051")),
+    )
+
+
+if __name__ == "__main__":
+    main()

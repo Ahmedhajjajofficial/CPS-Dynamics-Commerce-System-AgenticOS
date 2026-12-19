@@ -46,10 +46,16 @@ Metadata configures this runtime; it cannot change the underlying model's capabi
 
 ## Configuration
 - `BUMBLE_DB_PATH`: SQLite database path (default `./.bumble/bumble.db`)
-- `BUMBLE_LOG_LEVEL`: logging level (default `INFO`)
 
 ## Docker
 `docker compose up --build`
+
+## Development
+```bash
+pip install -e ".[dev]"
+ruff check src tests
+pytest -q
+```
 
 ## Roadmap
 Durable DAG scheduler/retries, Redis workers, Rust/PyO3 measured hot paths, vector retrieval, gRPC, SDK, live Dev Console, tool sandbox/policy controls, and reproducible quality benchmarks.

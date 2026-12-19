@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type Agent = { agent_id?: string; name?: string; description?: string; status?: string };
 type Health = { status: string; service?: string };
@@ -21,7 +21,7 @@ export default function App() {
   }
   useEffect(() => { void refresh(); const timer = window.setInterval(() => void refresh(), 10000); return () => window.clearInterval(timer); }, []);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault(); if (!task.trim()) return;
     setBusy(true); setError("");
     try {

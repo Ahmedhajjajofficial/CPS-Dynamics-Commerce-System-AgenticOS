@@ -27,21 +27,30 @@ async def run_worker() -> None:
         while True:
             messages = await queue.consume(consumer=consumer, block_ms=5000)
             for message_id, task in messages:
+                task_id = str(task.get("task_id", "unknown"))
+                await queue.redis.hset(f"bumble:task-status:{task_id}", mapping={"status": "running"})
                 try:
                     if task.get("kind") != "run":
                         raise ValueError(f"Unsupported task kind: {task.get('kind')}")
                     metadata = RuntimeMetadata.model_validate(task.get("metadata", {}))
                     record = await runtime.run(task["task"], metadata)
-                    await queue.redis.xadd(f"{queue.stream}:results", {
-                        "task_id": task["task_id"],
+                    result = {
+                        "task_id": task_id,
                         "trace_id": record.trace_id,
                         "status": record.status,
                         "summary": record.summary[:8000],
-                    })
+                    }
+                    await queue.redis.hset(f"bumble:task-status:{task_id}", mapping=result)
+                    await queue.redis.expire(f"bumble:task-status:{task_id}", 604800)
+                    await queue.redis.xadd(f"{queue.stream}:results", result)
                     await queue.acknowledge(message_id)
-                except Exception:
+                except Exception as exc:
+                    await queue.redis.hset(f"bumble:task-status:{task_id}", mapping={
+                        "status": "failed", "error": f"{type(exc).__name__}: {exc}"[:2000]
+                    })
+                    await queue.redis.expire(f"bumble:task-status:{task_id}", 604800)
                     # Leave failed messages pending for a later consumer reclaim.
-                    log.exception("Task %s failed; message %s remains pending", task.get("task_id"), message_id)
+                    log.exception("Task %s failed; message %s remains pending", task_id, message_id)
     finally:
         await queue.close()
 

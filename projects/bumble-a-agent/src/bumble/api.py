@@ -1,9 +1,9 @@
 """FastAPI service."""
 from fastapi import FastAPI, HTTPException, Query
 from .models import RunRequest
-from .runtime import Orchestrator
+from .runtime import Orchestrator\nimport os\nfrom uuid import uuid4
 
-app = FastAPI(title="Bumble A Agent", version="0.1.0",
+app = FastAPI(title="Bumble A Agent", version="0.2.0",
               description="Inspectable in-process multi-agent orchestration runtime.")
 runtime = Orchestrator()
 
@@ -33,3 +33,24 @@ async def get_run(trace_id: str) -> dict[str, object]:
 @app.get("/v1/memory/recent")
 async def recent_runs(limit: int = Query(default=20, ge=1, le=100)) -> list[dict[str, object]]:
     return runtime.memory.recent(limit)
+
+
+@app.post("/v1/dispatch")
+async def dispatch_run(request: RunRequest) -> dict[str, str]:
+    """Queue a run for execution by any connected Redis worker."""
+    redis_url = os.getenv("BUMBLE_REDIS_URL")
+    if not redis_url:
+        raise HTTPException(status_code=503, detail="Distributed dispatch requires BUMBLE_REDIS_URL")
+    from .distributed import RedisStreamQueue
+    queue = RedisStreamQueue(redis_url)
+    task_id = str(uuid4())
+    try:
+        message_id = await queue.enqueue({
+            "task_id": task_id,
+            "kind": "run",
+            "task": request.task,
+            "metadata": request.metadata.model_dump(mode="json"),
+        })
+        return {"task_id": task_id, "message_id": message_id, "status": "queued"}
+    finally:
+        await queue.close()

@@ -39,9 +39,7 @@ async def run_suite(repeats: int) -> dict[str, object]:
     query = [float(i % 11) for i in range(128)]
     for index in range(100):
         await vector_memory.put(f"doc-{index}", f"document {index}", [float((i + index) % 11) for i in range(128)])
-    orchestrator = Orchestrator(db_path=":memory:")
-    # SQLite :memory: databases are connection-local, so use a single persistent connection
-    # through a temporary on-disk database for realistic per-run persistence timing.
+    # Use a temporary on-disk database to measure the same persistence path used in deployments.
     import tempfile
     from pathlib import Path
     with tempfile.TemporaryDirectory() as directory:

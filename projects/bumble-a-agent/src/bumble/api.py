@@ -63,3 +63,19 @@ async def dispatch_run(request: RunRequest) -> dict[str, str]:
         return {"task_id": task_id, "message_id": message_id, "status": "queued"}
     finally:
         await queue.close()
+
+
+@app.get("/v1/dispatch/{task_id}")
+async def get_dispatch_status(task_id: str) -> dict[str, str]:
+    """Read the shared Redis status record for a distributed task."""
+    redis_url = os.getenv("BUMBLE_REDIS_URL")
+    if not redis_url:
+        raise HTTPException(status_code=503, detail="Distributed status requires BUMBLE_REDIS_URL")
+    queue = RedisStreamQueue(redis_url)
+    try:
+        result = await queue.redis.hgetall(f"bumble:task-status:{task_id}")
+        if not result:
+            raise HTTPException(status_code=404, detail="Distributed task not found or expired")
+        return result
+    finally:
+        await queue.close()

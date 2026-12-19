@@ -1,3 +1,5 @@
 # Validation record
 
-The first CI run of the runtime foundation passed Ruff and all 7 then-existing tests. The dependency-aware graph module and its additional tests were added afterward; their validation is pending the CI run triggered by this commit.
+- Initial runtime baseline: Ruff passed; 7 tests passed.
+- DAG extension: the first expanded run exposed a dependency scheduling defect; the scheduler was corrected so nodes wait for unresolved dependencies instead of reading absent results.
+- Expanded suite: CI rerun is in progress; its result is authoritative for the DAG-enabled commit.

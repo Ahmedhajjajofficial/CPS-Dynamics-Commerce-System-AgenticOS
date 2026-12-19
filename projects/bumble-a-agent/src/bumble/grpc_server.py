@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 
-def serve(orchestrator: Any, host: str = "[::]", port: int = 50051, workers: int = 8) -> None:
+def serve(orchestrator: Any, host: str = "[::]", port: int = 50051) -> None:
     try:
         import grpc
         from bumble.v1 import agent_pb2, agent_pb2_grpc
@@ -14,19 +14,23 @@ def serve(orchestrator: Any, host: str = "[::]", port: int = 50051, workers: int
 
     class Service(agent_pb2_grpc.BumbleAgentServicer):
         async def Health(self, request, context):
-            return agent_pb2.HealthResponse(status="ok", version="0.1.0")
+            return agent_pb2.HealthResponse(status="ok", version="0.2.0")
 
         async def SubmitRun(self, request, context):
             record = await orchestrator.run(request.task)
-            return agent_pb2.SubmitRunResponse(run_id=record.run_id, status=record.status)
+            return agent_pb2.SubmitRunResponse(run_id=record.trace_id, status=record.status)
 
         async def GetRun(self, request, context):
-            record = await orchestrator.get_run(request.run_id)
+            record = orchestrator.memory.get(request.run_id)
             if record is None:
                 await context.abort(grpc.StatusCode.NOT_FOUND, "run not found")
             return agent_pb2.GetRunResponse(
-                run_id=record.run_id, status=record.status, result_json=json.dumps(record.model_dump(), default=str)
+                run_id=record.trace_id,
+                status=record.status,
+                result_json=json.dumps(record.model_dump(mode="json")),
             )
+
+    import asyncio
 
     async def start() -> None:
         server = grpc.aio.server()
@@ -35,5 +39,4 @@ def serve(orchestrator: Any, host: str = "[::]", port: int = 50051, workers: int
         await server.start()
         await server.wait_for_termination()
 
-    import asyncio
     asyncio.run(start())

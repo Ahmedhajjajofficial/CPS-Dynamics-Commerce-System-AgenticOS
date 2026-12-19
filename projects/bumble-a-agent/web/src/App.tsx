@@ -34,6 +34,28 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  useEffect(() => {
+    const pending = runs.filter(run => run.status === "queued" || run.status === "running");
+    if (!pending.length) return;
+    let cancelled = false;
+    const poll = async () => {
+      const updates = await Promise.all(pending.map(async run => {
+        try {
+          const response = await fetch(API + "/v1/dispatch/" + encodeURIComponent(run.id));
+          return response.ok ? {id: run.id, data: await response.json()} : null;
+        } catch { return null; }
+      }));
+      if (cancelled) return;
+      setRuns(current => current.map(run => {
+        const update = updates.find(item => item?.id === run.id);
+        return update?.data ? {...run, status: update.data.status, summary: update.data.summary ?? update.data.error ?? run.summary} : run;
+      }));
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 4000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [runs]);
+
   return <main className="shell">
     <header><div className="brand"><span className="mark">B</span><div><b>BUMBLE</b><small>AGENTIC SYSTEMS / CONTROL PLANE</small></div></div><div className="top-meta"><span className="pulse"/> LIVE TELEMETRY <span className="version">B1 / FOUNDATION</span></div></header>
     <section className="hero"><div><p className="eyebrow">OPERATIONS OVERVIEW / 001</p><h1>Command the<br/><em>collective.</em></h1><p className="lede">A clear view into orchestration, worker capacity and execution flow.</p></div><div className="health-card"><span className="eyebrow">CONTROL PLANE</span><strong>{health?.status?.toUpperCase() ?? "CONNECTING"}</strong><small>{health?.service ?? "BUMBLE API"}</small><span className={health?.status === "ok" ? "status-dot" : "status-dot muted"}/></div></section>

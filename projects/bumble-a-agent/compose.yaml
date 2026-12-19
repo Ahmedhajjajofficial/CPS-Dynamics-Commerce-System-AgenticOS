@@ -1,0 +1,11 @@
+services:
+  bumble:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      BUMBLE_DB_PATH: /data/bumble.db
+    volumes:
+      - bumble-data:/data
+volumes:
+  bumble-data:

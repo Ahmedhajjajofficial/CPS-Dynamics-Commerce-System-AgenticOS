@@ -1,0 +1,60 @@
+name: Bumble extension validation
+on:
+  push:
+    paths:
+      - 'projects/bumble-a-agent/**'
+      - '.github/workflows/bumble-extensions.yml'
+  pull_request:
+    paths:
+      - 'projects/bumble-a-agent/**'
+      - '.github/workflows/bumble-extensions.yml'
+  workflow_dispatch:
+jobs:
+  python-redis-grpc:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: projects/bumble-a-agent
+    env:
+      BUMBLE_TEST_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev,redis,grpc,grpc-codegen]"
+      - run: ruff check src tests benchmarks
+      - run: pytest -q
+      - run: sh scripts/generate_proto.sh
+      - run: python -c "from bumble.v1 import agent_pb2, agent_pb2_grpc; print(agent_pb2.DESCRIPTOR.package)"
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/bumble-a-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo check --manifest-path rust/Cargo.toml
+  react-console:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/bumble-a-agent/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run build

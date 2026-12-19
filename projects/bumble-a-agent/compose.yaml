@@ -11,6 +11,17 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+  worker:
+    build: .
+    command: ["python", "-m", "bumble.worker"]
+    environment:
+      BUMBLE_DB_PATH: /data/worker.db
+      BUMBLE_REDIS_URL: redis://redis:6379/0
+    volumes:
+      - worker-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
@@ -23,4 +34,5 @@ services:
       retries: 10
 volumes:
   bumble-data:
+  worker-data:
   redis-data:

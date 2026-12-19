@@ -8,7 +8,11 @@ class RuntimeMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
     schema_version: Literal["1.0.0"] = "1.0.0"
     reasoning_mode: Literal["fast", "balanced", "deep"] = "balanced"
-    active_experts: list[str] = Field(default_factory=lambda: ["planner", "analyst", "validator"], max_length=16)
+    active_experts: list[str] = Field(
+        default_factory=lambda: ["planner", "analyst", "validator"],
+        min_length=1,
+        max_length=16,
+    )
     compute_policy: Literal["bounded", "standard"] = "bounded"
     context: dict[str, str] = Field(default_factory=dict, max_length=32)
     retention_days: int = Field(default=30, ge=1, le=365)

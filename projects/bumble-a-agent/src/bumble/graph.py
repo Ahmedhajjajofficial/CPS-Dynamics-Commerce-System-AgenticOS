@@ -59,11 +59,13 @@ class ExecutionGraph:
         while pending or running:
             for node_id in sorted(tuple(pending)):
                 node = self._nodes[node_id]
-                dep_results = [results[dep] for dep in node.depends_on]
+                dep_results = [
+                    results[dep] for dep in node.depends_on if dep in results
+                ]
                 if any(item.status in {"failed", "blocked"} for item in dep_results):
                     results[node_id] = NodeResult(node_id, "blocked", "Dependency failed")
                     pending.remove(node_id)
-                elif all(item.status == "completed" for item in dep_results):
+                elif len(dep_results) == len(node.depends_on):
                     if len(running) >= self.max_concurrency:
                         break
                     snapshot = {dep: results[dep].output for dep in node.depends_on}
